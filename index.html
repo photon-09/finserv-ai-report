@@ -1,0 +1,824 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Finserv AI Visibility Report</title>
+  <script src="https://cdn.plot.ly/plotly-2.35.2.min.js" charset="utf-8"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --sidebar-w: 230px;
+      --brand:     #2563EB;
+      --domain:    #EA580C;
+      --bg:        #F1F5F9;
+      --card:      #FFFFFF;
+      --text:      #0F172A;
+      --muted:     #64748B;
+      --border:    #E2E8F0;
+      --nav-bg:    #0F172A;
+      --nav-text:  #94A3B8;
+      --header-h:  56px;
+    }
+
+    html { scroll-behavior: smooth; }
+    body { font-family: 'Inter', sans-serif; background: var(--bg); color: var(--text); }
+
+    /* ── Sidebar ─────────────────────────────────────────── */
+    .sidebar {
+      position: fixed; top: 0; left: 0; bottom: 0;
+      width: var(--sidebar-w);
+      background: var(--nav-bg);
+      overflow-y: auto;
+      z-index: 200;
+      display: flex;
+      flex-direction: column;
+    }
+    .sidebar-brand {
+      padding: 18px 16px 16px;
+      border-bottom: 1px solid rgba(255,255,255,0.07);
+    }
+    .sidebar-brand h1 { font-size: 13px; font-weight: 700; color: #fff; line-height: 1.4; text-transform: uppercase; letter-spacing: 0.03em; }
+    .sidebar-brand p  { font-size: 11px; color: #64748B; margin-top: 3px; }
+
+    .nav-group { padding: 14px 0 6px; }
+    .nav-group-label {
+      font-size: 10px; font-weight: 600; color: #334155;
+      letter-spacing: 0.08em; text-transform: uppercase;
+      padding: 0 14px; margin-bottom: 3px;
+    }
+    .nav-link {
+      display: flex; align-items: center; gap: 9px;
+      padding: 7px 14px;
+      font-size: 12.5px; color: var(--nav-text);
+      text-decoration: none;
+      border-left: 3px solid transparent;
+      transition: background 0.12s, color 0.12s, border-color 0.12s;
+      white-space: nowrap;
+    }
+    .nav-link:hover { background: rgba(255,255,255,0.04); color: #fff; }
+    .nav-link.active { color: #fff; border-left-color: var(--brand); background: rgba(37,99,235,0.14); }
+    .nav-icon { width: 14px; height: 14px; opacity: 0.6; flex-shrink: 0; }
+
+    /* ── Main layout ─────────────────────────────────────── */
+    .main { margin-left: var(--sidebar-w); min-height: 100vh; }
+
+    .topbar {
+      position: sticky; top: 0; z-index: 100;
+      height: var(--header-h);
+      background: var(--card);
+      border-bottom: 1px solid var(--border);
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 0 28px;
+    }
+    .topbar-title { font-size: 14px; font-weight: 600; color: var(--text); }
+    .topbar-right  { display: flex; align-items: center; gap: 12px; }
+    .topbar-badge {
+      font-size: 11px; font-weight: 500; padding: 3px 9px;
+      border-radius: 20px; background: #EFF6FF; color: var(--brand);
+    }
+    .topbar-badge.orange { background: #FFF7ED; color: var(--domain); }
+    .topbar-meta { font-size: 11px; color: var(--muted); }
+
+    /* ── Content ─────────────────────────────────────────── */
+    .content { padding: 28px 32px; max-width: 1440px; }
+
+    .section { margin-bottom: 44px; }
+    .section-anchor { scroll-margin-top: 72px; }
+
+    .section-head { margin-bottom: 18px; }
+    .section-title {
+      font-size: 18px; font-weight: 700; color: var(--text);
+      display: flex; align-items: center; gap: 10px;
+    }
+    .badge {
+      font-size: 11px; font-weight: 500; padding: 2px 9px;
+      border-radius: 20px; background: #EFF6FF; color: var(--brand);
+    }
+    .badge-o { background: #FFF7ED; color: var(--domain); }
+    .section-sub { font-size: 13px; color: var(--muted); margin-top: 4px; }
+
+    /* ── Card ────────────────────────────────────────────── */
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 22px 24px;
+      margin-bottom: 18px;
+    }
+    .card-title { font-size: 13px; font-weight: 600; color: var(--muted); margin-bottom: 14px; text-transform: uppercase; letter-spacing: 0.04em; }
+
+    /* ── Stat grid ───────────────────────────────────────── */
+    .stat-grid { display: grid; grid-template-columns: repeat(4,1fr); gap: 16px; }
+
+    .stat-card {
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: 10px; padding: 20px 22px;
+      border-top: 3px solid var(--brand);
+    }
+    .stat-card.o  { border-top-color: var(--domain); }
+    .stat-card.g  { border-top-color: #10B981; }
+    .stat-card.pu { border-top-color: #8B5CF6; }
+    .stat-label { font-size: 11px; font-weight: 500; color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 10px; }
+    .stat-value { font-size: 30px; font-weight: 700; color: var(--text); line-height: 1; }
+    .stat-sub   { font-size: 11.5px; color: var(--muted); margin-top: 6px; }
+
+    /* ── Table ───────────────────────────────────────────── */
+    .table-wrap { overflow-x: auto; border: 1px solid var(--border); border-radius: 8px; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    thead tr { background: #F8FAFC; }
+    th {
+      padding: 10px 14px;
+      font-size: 10.5px; font-weight: 600; color: var(--muted);
+      text-transform: uppercase; letter-spacing: 0.05em;
+      border-bottom: 1px solid var(--border);
+      white-space: nowrap; text-align: left;
+    }
+    td { padding: 9px 14px; border-bottom: 1px solid #F1F5F9; }
+    tbody tr:last-child td { border-bottom: none; }
+    tbody tr:hover td { background: #F8FAFC; }
+
+    .rank { display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 24px; border-radius: 50%; font-size: 11px; font-weight: 600; background: #F1F5F9; color: var(--muted); }
+    .rank.r1 { background: #FEF9C3; color: #854D0E; }
+    .rank.r2 { background: #F1F5F9; color: #334155; }
+    .rank.r3 { background: #FFEDD5; color: #9A3412; }
+
+    /* ── Two-col grid ────────────────────────────────────── */
+    .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+
+    /* ── Divider ─────────────────────────────────────────── */
+    .divider { height: 1px; background: var(--border); margin: 8px 0 36px; }
+
+    /* ── Loading ─────────────────────────────────────────── */
+    #loading {
+      position: fixed; inset: 0; background: #fff;
+      display: flex; flex-direction: column;
+      align-items: center; justify-content: center;
+      z-index: 9999; gap: 12px;
+    }
+    .spinner {
+      width: 32px; height: 32px; border: 3px solid #E2E8F0;
+      border-top-color: var(--brand); border-radius: 50%;
+      animation: spin 0.7s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    #loading p { font-size: 13px; color: var(--muted); }
+
+    /* ── Responsive ──────────────────────────────────────── */
+    @media (max-width: 1100px) { .stat-grid { grid-template-columns: repeat(2,1fr); } }
+    @media (max-width: 860px)  {
+      .sidebar  { transform: translateX(-100%); }
+      .main     { margin-left: 0; }
+      .content  { padding: 16px; }
+      .two-col  { grid-template-columns: 1fr; }
+      .stat-grid{ grid-template-columns: 1fr 1fr; }
+    }
+
+    /* ── Sample mode banner ──────────────────────────────── */
+    .sample-banner {
+      background: #FFFBEB; border: 1px solid #FDE68A; border-radius: 8px;
+      padding: 10px 16px; font-size: 12.5px; color: #92400E;
+      margin-bottom: 20px; display: none;
+    }
+    .sample-banner.show { display: block; }
+  </style>
+</head>
+<body>
+
+<!-- Loading overlay -->
+<div id="loading">
+  <div class="spinner"></div>
+  <p>Loading report data…</p>
+</div>
+
+<!-- ── Sidebar ────────────────────────────────────────────────── -->
+<aside class="sidebar">
+  <div class="sidebar-brand">
+    <h1>Finserv AI<br>Visibility</h1>
+    <p>Brand &amp; Domain Report</p>
+  </div>
+  <nav>
+    <div class="nav-group">
+      <div class="nav-group-label">Overview</div>
+      <a href="#overview" class="nav-link active">
+        <svg class="nav-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/></svg>
+        Summary
+      </a>
+    </div>
+    <div class="nav-group">
+      <div class="nav-group-label">Brand Visibility</div>
+      <a href="#brands-overall"  class="nav-link">
+        <svg class="nav-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 7h.01M7 3h5c.512 0 1.024.195 1.414.586l7 7a2 2 0 010 2.828l-7 7a2 2 0 01-2.828 0l-7-7A1.994 1.994 0 013 12V7a4 4 0 014-4z"/></svg>
+        Top 100 Overall
+      </a>
+      <a href="#brands-platform" class="nav-link">
+        <svg class="nav-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 10h16M4 14h16M4 18h16"/></svg>
+        By Platform
+      </a>
+      <a href="#brands-theme"    class="nav-link">
+        <svg class="nav-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
+        By Theme
+      </a>
+      <a href="#brands-heatmap"  class="nav-link">
+        <svg class="nav-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" stroke-width="2" stroke-linecap="round"/><rect x="14" y="3" width="7" height="7" stroke-width="2" stroke-linecap="round"/><rect x="3" y="14" width="7" height="7" stroke-width="2" stroke-linecap="round"/><rect x="14" y="14" width="7" height="7" stroke-width="2" stroke-linecap="round"/></svg>
+        Heatmap
+      </a>
+    </div>
+    <div class="nav-group">
+      <div class="nav-group-label">Domain Citations</div>
+      <a href="#domains-overall"  class="nav-link">
+        <svg class="nav-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 12a9 9 0 01-9 9m9-9a9 9 0 00-9-9m9 9H3m9 9a9 9 0 01-9-9m9 9c1.657 0 3-4.03 3-9s-1.343-9-3-9m0 18c-1.657 0-3-4.03-3-9s1.343-9 3-9"/></svg>
+        Top 100 Overall
+      </a>
+      <a href="#domains-platform" class="nav-link">
+        <svg class="nav-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 10h16M4 14h16M4 18h16"/></svg>
+        By Platform
+      </a>
+      <a href="#domains-theme"    class="nav-link">
+        <svg class="nav-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
+        By Theme
+      </a>
+      <a href="#domains-heatmap"  class="nav-link">
+        <svg class="nav-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" stroke-width="2" stroke-linecap="round"/><rect x="14" y="3" width="7" height="7" stroke-width="2" stroke-linecap="round"/><rect x="3" y="14" width="7" height="7" stroke-width="2" stroke-linecap="round"/><rect x="14" y="14" width="7" height="7" stroke-width="2" stroke-linecap="round"/></svg>
+        Heatmap
+      </a>
+    </div>
+    <div class="nav-group">
+      <div class="nav-group-label">Analysis</div>
+      <a href="#platform-share" class="nav-link">
+        <svg class="nav-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 3.055A9.001 9.001 0 1020.945 13H11V3.055z"/></svg>
+        Platform Share
+      </a>
+      <a href="#theme-volume"   class="nav-link">
+        <svg class="nav-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/></svg>
+        Theme Volume
+      </a>
+    </div>
+  </nav>
+</aside>
+
+<!-- ── Main ───────────────────────────────────────────────────── -->
+<div class="main">
+
+  <!-- Top bar -->
+  <div class="topbar">
+    <span class="topbar-title">Finserv AI Visibility — Top 100 Brands &amp; Domains by Theme</span>
+    <div class="topbar-right">
+      <span class="topbar-badge" id="tb-platforms"></span>
+      <span class="topbar-badge orange" id="tb-themes"></span>
+      <span class="topbar-meta" id="tb-generated"></span>
+    </div>
+  </div>
+
+  <div class="content">
+
+    <div class="sample-banner" id="sample-banner">
+      ⚠ Sample mode — showing limited data. Re-run <code>generate_site_data.py</code> with <code>SAMPLE = False</code> for the full dataset.
+    </div>
+
+    <!-- ── Overview ──────────────────────────────────────── -->
+    <div class="section section-anchor" id="overview">
+      <div class="section-head">
+        <div class="section-title">Overview</div>
+        <div class="section-sub">Summary statistics across all platforms and themes</div>
+      </div>
+      <div class="stat-grid" id="stat-grid"></div>
+    </div>
+
+    <div class="divider"></div>
+
+    <!-- ── Top 100 Brands Overall ────────────────────────── -->
+    <div class="section section-anchor" id="brands-overall">
+      <div class="section-head">
+        <div class="section-title">Top 100 Brands — Overall Visibility <span class="badge">Brands</span></div>
+        <div class="section-sub">Total mentions across all AI platforms combined</div>
+      </div>
+      <div class="card" style="padding:16px 20px">
+        <div id="chart-top100-brands" style="height:2600px"></div>
+      </div>
+      <div class="card">
+        <div class="card-title">Ranked Table</div>
+        <div class="table-wrap">
+          <table id="tbl-brands">
+            <thead><tr><th>#</th><th>Brand</th><th>Total Mentions</th></tr></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <div class="divider"></div>
+
+    <!-- ── Top 30 Brands by Platform ─────────────────────── -->
+    <div class="section section-anchor" id="brands-platform">
+      <div class="section-head">
+        <div class="section-title">Top 30 Brands — Platform Breakdown <span class="badge">Brands</span></div>
+        <div class="section-sub">Mentions stacked by AI platform for the top 30 brands</div>
+      </div>
+      <div class="card" style="padding:16px 20px">
+        <div id="chart-brands-platform" style="height:860px"></div>
+      </div>
+    </div>
+
+    <div class="divider"></div>
+
+    <!-- ── Brands by Theme ───────────────────────────────── -->
+    <div class="section section-anchor" id="brands-theme">
+      <div class="section-head">
+        <div class="section-title">Top Brands by Theme <span class="badge">Brands</span></div>
+        <div class="section-sub">Top 30 brands for each theme — use the dropdown to switch themes</div>
+      </div>
+      <div class="card" style="padding:16px 20px">
+        <div id="chart-brands-theme" style="height:920px"></div>
+      </div>
+    </div>
+
+    <div class="divider"></div>
+
+    <!-- ── Brand Heatmap ─────────────────────────────────── -->
+    <div class="section section-anchor" id="brands-heatmap">
+      <div class="section-head">
+        <div class="section-title">Brand Visibility Heatmap <span class="badge">Brands</span></div>
+        <div class="section-sub">Top 40 brands × all themes — colour intensity = total mentions</div>
+      </div>
+      <div class="card" style="padding:16px 20px">
+        <div id="chart-brands-heatmap" style="height:1060px"></div>
+      </div>
+    </div>
+
+    <div class="divider"></div>
+
+    <!-- ── Top 100 Domains Overall ───────────────────────── -->
+    <div class="section section-anchor" id="domains-overall">
+      <div class="section-head">
+        <div class="section-title">Top 100 Domains — Overall Citations <span class="badge badge-o">Domains</span></div>
+        <div class="section-sub">Total citations across all AI platforms combined</div>
+      </div>
+      <div class="card" style="padding:16px 20px">
+        <div id="chart-top100-domains" style="height:2600px"></div>
+      </div>
+      <div class="card">
+        <div class="card-title">Ranked Table</div>
+        <div class="table-wrap">
+          <table id="tbl-domains">
+            <thead><tr><th>#</th><th>Domain</th><th>Total Citations</th></tr></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <div class="divider"></div>
+
+    <!-- ── Top 30 Domains by Platform ────────────────────── -->
+    <div class="section section-anchor" id="domains-platform">
+      <div class="section-head">
+        <div class="section-title">Top 30 Domains — Platform Breakdown <span class="badge badge-o">Domains</span></div>
+        <div class="section-sub">Citations stacked by AI platform for the top 30 domains</div>
+      </div>
+      <div class="card" style="padding:16px 20px">
+        <div id="chart-domains-platform" style="height:860px"></div>
+      </div>
+    </div>
+
+    <div class="divider"></div>
+
+    <!-- ── Domains by Theme ──────────────────────────────── -->
+    <div class="section section-anchor" id="domains-theme">
+      <div class="section-head">
+        <div class="section-title">Top Domains by Theme <span class="badge badge-o">Domains</span></div>
+        <div class="section-sub">Top 30 domains for each theme — use the dropdown to switch themes</div>
+      </div>
+      <div class="card" style="padding:16px 20px">
+        <div id="chart-domains-theme" style="height:920px"></div>
+      </div>
+    </div>
+
+    <div class="divider"></div>
+
+    <!-- ── Domain Heatmap ────────────────────────────────── -->
+    <div class="section section-anchor" id="domains-heatmap">
+      <div class="section-head">
+        <div class="section-title">Domain Citations Heatmap <span class="badge badge-o">Domains</span></div>
+        <div class="section-sub">Top 40 domains × all themes — colour intensity = total citations</div>
+      </div>
+      <div class="card" style="padding:16px 20px">
+        <div id="chart-domains-heatmap" style="height:1060px"></div>
+      </div>
+    </div>
+
+    <div class="divider"></div>
+
+    <!-- ── Platform Share ────────────────────────────────── -->
+    <div class="section section-anchor" id="platform-share">
+      <div class="section-head">
+        <div class="section-title">Platform Share</div>
+        <div class="section-sub">Distribution of mentions and citations across AI platforms</div>
+      </div>
+      <div class="two-col">
+        <div class="card">
+          <div class="card-title">Brand Mentions by Platform</div>
+          <div id="chart-plat-brands" style="height:380px"></div>
+        </div>
+        <div class="card">
+          <div class="card-title">Domain Citations by Platform</div>
+          <div id="chart-plat-domains" style="height:380px"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="divider"></div>
+
+    <!-- ── Theme Volume ───────────────────────────────────── -->
+    <div class="section section-anchor" id="theme-volume">
+      <div class="section-head">
+        <div class="section-title">Theme Volume Comparison</div>
+        <div class="section-sub">Brand mentions vs domain citations per theme, sorted by brand volume</div>
+      </div>
+      <div class="card" style="padding:16px 20px">
+        <div id="chart-theme-vol" style="height:660px"></div>
+      </div>
+    </div>
+
+  </div><!-- /content -->
+</div><!-- /main -->
+
+<!-- ── Data + Charts ──────────────────────────────────────────── -->
+<script src="data.js"></script>
+<script>
+(function () {
+  'use strict';
+
+  const D = window.FINSERV_DATA;
+
+  // ── Platform colour map ──────────────────────────────────────
+  const PC = {
+    'ChatGPT':            '#10B981',
+    'Gemini':             '#3B82F6',
+    'Google AI Overview': '#EF4444',
+    'Perplexity':         '#8B5CF6',
+  };
+
+  // ── Shared Plotly config & base layout ──────────────────────
+  const CFG = { responsive: true, displayModeBar: false };
+  const BASE = {
+    paper_bgcolor: 'rgba(0,0,0,0)',
+    plot_bgcolor:  'rgba(0,0,0,0)',
+    font: { family: "'Inter', sans-serif", color: '#334155', size: 12 },
+  };
+
+  function n(v) { return Number(v).toLocaleString(); }
+
+  // ── Init ─────────────────────────────────────────────────────
+  function init() {
+    if (!D) {
+      document.getElementById('loading').innerHTML = `
+        <div style="text-align:center;max-width:360px">
+          <p style="font-size:16px;font-weight:700;color:#EF4444;margin-bottom:8px">data.js not found</p>
+          <p style="font-size:13px;color:#64748B">Run <code style="background:#F1F5F9;padding:2px 6px;border-radius:4px">python3 generate_site_data.py</code> from the Finserv Report folder, then refresh.</p>
+        </div>`;
+      return;
+    }
+    document.getElementById('loading').style.display = 'none';
+
+    // Top-bar meta
+    document.getElementById('tb-platforms').textContent  = `${D.summary.totalPlatforms} platforms`;
+    document.getElementById('tb-themes').textContent     = `${D.summary.totalThemes} themes`;
+    document.getElementById('tb-generated').textContent  = D.generatedAt ? `Generated ${D.generatedAt}` : '';
+    if (D.sampleMode) document.getElementById('sample-banner').classList.add('show');
+
+    renderSummary();
+    renderTop100Brands();
+    renderBrandsByPlatform();
+    renderBrandsByTheme();
+    renderBrandHeatmap();
+    renderTop100Domains();
+    renderDomainsByPlatform();
+    renderDomainsByTheme();
+    renderDomainHeatmap();
+    renderPlatformShare();
+    renderThemeVolume();
+    initScrollSpy();
+  }
+
+  // ── Summary stat cards ───────────────────────────────────────
+  function renderSummary() {
+    const s = D.summary;
+    const cards = [
+      { label: 'Unique Brands',          value: n(s.uniqueBrands),          sub: 'tracked across all platforms', cls: '' },
+      { label: 'Total Brand Mentions',   value: n(s.totalBrandMentions),    sub: 'all platforms combined',       cls: '' },
+      { label: 'Unique Domains',         value: n(s.uniqueDomains),         sub: 'tracked across all platforms', cls: 'o' },
+      { label: 'Total Domain Citations', value: n(s.totalDomainCitations),  sub: 'all platforms combined',       cls: 'o' },
+    ];
+    document.getElementById('stat-grid').innerHTML = cards.map(c => `
+      <div class="stat-card ${c.cls}">
+        <div class="stat-label">${c.label}</div>
+        <div class="stat-value">${c.value}</div>
+        <div class="stat-sub">${c.sub}</div>
+      </div>`).join('');
+  }
+
+  // ── Top 100 Brands ───────────────────────────────────────────
+  function renderTop100Brands() {
+    const data = D.top100Brands;
+    Plotly.newPlot('chart-top100-brands', [{
+      type: 'bar', orientation: 'h',
+      x: data.map(d => d.TotalMentions),
+      y: data.map(d => d.Brand),
+      text: data.map(d => n(d.TotalMentions)),
+      textposition: 'outside',
+      hovertemplate: '<b>%{y}</b><br>Mentions: %{x:,}<extra></extra>',
+      marker: { color: data.map(d => d.TotalMentions), colorscale: 'Blues', showscale: false },
+    }], {
+      ...BASE,
+      yaxis: { autorange: 'reversed', tickfont: { size: 11 } },
+      xaxis: { title: 'Total Mentions' },
+      margin: { t: 16, b: 16, l: 260, r: 90 },
+    }, CFG);
+
+    // Ranked table
+    const tbody = document.querySelector('#tbl-brands tbody');
+    tbody.innerHTML = data.map(b => {
+      const rc = b.Rank === 1 ? 'r1' : b.Rank === 2 ? 'r2' : b.Rank === 3 ? 'r3' : '';
+      return `<tr>
+        <td><span class="rank ${rc}">${b.Rank}</span></td>
+        <td>${b.Brand}</td>
+        <td>${n(b.TotalMentions)}</td>
+      </tr>`;
+    }).join('');
+  }
+
+  // ── Brands by Platform ───────────────────────────────────────
+  function renderBrandsByPlatform() {
+    const data = D.top30BrandsByPlatform;
+    const platforms = D.allPlatforms;
+    const totals = {};
+    data.forEach(d => totals[d.Brand] = (totals[d.Brand] || 0) + d.TotalMentions);
+    const order = Object.entries(totals).sort((a,b)=>b[1]-a[1]).map(e=>e[0]);
+
+    const traces = platforms.map(p => {
+      const byBrand = {};
+      data.filter(d=>d.Platform===p).forEach(d=>byBrand[d.Brand]=d.TotalMentions);
+      return {
+        type:'bar', orientation:'h', name:p,
+        x: order.map(b => byBrand[b]||0),
+        y: order,
+        marker: { color: PC[p]||'#94A3B8' },
+        hovertemplate: `<b>%{y}</b><br>${p}: %{x:,}<extra></extra>`,
+      };
+    });
+
+    Plotly.newPlot('chart-brands-platform', traces, {
+      ...BASE,
+      barmode: 'stack',
+      yaxis: { autorange: 'reversed', tickfont: { size: 11 } },
+      xaxis: { title: 'Total Mentions' },
+      legend: { orientation: 'h', y: -0.04, font: { size: 12 } },
+      margin: { t: 16, b: 50, l: 240, r: 16 },
+    }, CFG);
+  }
+
+  // ── Brands by Theme (Plotly updatemenus) ─────────────────────
+  function renderBrandsByTheme() {
+    const themes = D.allThemes;
+    const traces = themes.map((theme, i) => {
+      const rows = D.brandsByTheme[theme] || [];
+      return {
+        type: 'bar', orientation: 'h', name: theme,
+        visible: i === 0,
+        x: rows.map(d=>d.TotalMentions),
+        y: rows.map(d=>d.Brand),
+        text: rows.map(d=>n(d.TotalMentions)),
+        textposition: 'outside',
+        hovertemplate: '<b>%{y}</b><br>Mentions: %{x:,}<extra></extra>',
+        marker: { color: rows.map(d=>d.TotalMentions), colorscale:'Teal', showscale:false },
+      };
+    });
+
+    const buttons = themes.map((t, i) => ({
+      label: t, method: 'update',
+      args: [
+        { visible: themes.map((_,j)=>j===i) },
+        { title: { text:`Top 30 Brands — ${t}`, font:{size:13} }, 'yaxis.autorange':'reversed' },
+      ],
+    }));
+
+    Plotly.newPlot('chart-brands-theme', traces, {
+      ...BASE,
+      title: { text:`Top 30 Brands — ${themes[0]}`, font:{size:13}, x:0, xanchor:'left', pad:{l:4} },
+      yaxis: { autorange:'reversed', tickfont:{size:11} },
+      xaxis: { title:'Total Mentions' },
+      margin: { t:100, b:16, l:250, r:90 },
+      updatemenus: [{
+        active:0, buttons, direction:'down', showactive:true,
+        x:0, xanchor:'left', y:1.08, yanchor:'top',
+        bgcolor:'#fff', bordercolor:'#CBD5E1',
+        font: { size:12, family:"'Inter', sans-serif" },
+      }],
+    }, CFG);
+  }
+
+  // ── Brand Heatmap ────────────────────────────────────────────
+  function renderBrandHeatmap() {
+    const h = D.brandHeatmap;
+    Plotly.newPlot('chart-brands-heatmap', [{
+      type:'heatmap', z:h.values, x:h.themes, y:h.brands,
+      colorscale:'Blues',
+      hovertemplate:'<b>%{y}</b><br>%{x}<br>Mentions: %{z:,}<extra></extra>',
+    }], {
+      ...BASE,
+      xaxis: { tickangle:-40, tickfont:{size:10} },
+      yaxis: { tickfont:{size:11} },
+      margin: { t:20, b:170, l:265, r:20 },
+    }, CFG);
+  }
+
+  // ── Top 100 Domains ──────────────────────────────────────────
+  function renderTop100Domains() {
+    const data = D.top100Domains;
+    Plotly.newPlot('chart-top100-domains', [{
+      type:'bar', orientation:'h',
+      x: data.map(d=>d.TotalCitations),
+      y: data.map(d=>d.Domain),
+      text: data.map(d=>n(d.TotalCitations)),
+      textposition:'outside',
+      hovertemplate:'<b>%{y}</b><br>Citations: %{x:,}<extra></extra>',
+      marker: { color:data.map(d=>d.TotalCitations), colorscale:'Oranges', showscale:false },
+    }], {
+      ...BASE,
+      yaxis: { autorange:'reversed', tickfont:{size:11} },
+      xaxis: { title:'Total Citations' },
+      margin: { t:16, b:16, l:280, r:90 },
+    }, CFG);
+
+    const tbody = document.querySelector('#tbl-domains tbody');
+    tbody.innerHTML = data.map(d => {
+      const rc = d.Rank===1?'r1':d.Rank===2?'r2':d.Rank===3?'r3':'';
+      return `<tr>
+        <td><span class="rank ${rc}">${d.Rank}</span></td>
+        <td>${d.Domain}</td>
+        <td>${n(d.TotalCitations)}</td>
+      </tr>`;
+    }).join('');
+  }
+
+  // ── Domains by Platform ──────────────────────────────────────
+  function renderDomainsByPlatform() {
+    const data = D.top30DomainsByPlatform;
+    const platforms = D.allPlatforms;
+    const totals = {};
+    data.forEach(d => totals[d.Domain] = (totals[d.Domain]||0) + d.TotalCitations);
+    const order = Object.entries(totals).sort((a,b)=>b[1]-a[1]).map(e=>e[0]);
+
+    const traces = platforms.map(p => {
+      const byDomain = {};
+      data.filter(d=>d.Platform===p).forEach(d=>byDomain[d.Domain]=d.TotalCitations);
+      return {
+        type:'bar', orientation:'h', name:p,
+        x: order.map(d=>byDomain[d]||0),
+        y: order,
+        marker: { color:PC[p]||'#94A3B8' },
+        hovertemplate:`<b>%{y}</b><br>${p}: %{x:,}<extra></extra>`,
+      };
+    });
+
+    Plotly.newPlot('chart-domains-platform', traces, {
+      ...BASE,
+      barmode:'stack',
+      yaxis: { autorange:'reversed', tickfont:{size:11} },
+      xaxis: { title:'Total Citations' },
+      legend: { orientation:'h', y:-0.04, font:{size:12} },
+      margin: { t:16, b:50, l:270, r:16 },
+    }, CFG);
+  }
+
+  // ── Domains by Theme (Plotly updatemenus) ────────────────────
+  function renderDomainsByTheme() {
+    const themes = D.allThemes;
+    const traces = themes.map((theme, i) => {
+      const rows = D.domainsByTheme[theme] || [];
+      return {
+        type:'bar', orientation:'h', name:theme,
+        visible: i===0,
+        x: rows.map(d=>d.TotalCitations),
+        y: rows.map(d=>d.Domain),
+        text: rows.map(d=>n(d.TotalCitations)),
+        textposition:'outside',
+        hovertemplate:'<b>%{y}</b><br>Citations: %{x:,}<extra></extra>',
+        marker: { color:rows.map(d=>d.TotalCitations), colorscale:'Oranges', showscale:false },
+      };
+    });
+
+    const buttons = themes.map((t, i) => ({
+      label:t, method:'update',
+      args:[
+        { visible:themes.map((_,j)=>j===i) },
+        { title:{text:`Top 30 Domains — ${t}`, font:{size:13}}, 'yaxis.autorange':'reversed' },
+      ],
+    }));
+
+    Plotly.newPlot('chart-domains-theme', traces, {
+      ...BASE,
+      title: { text:`Top 30 Domains — ${themes[0]}`, font:{size:13}, x:0, xanchor:'left', pad:{l:4} },
+      yaxis: { autorange:'reversed', tickfont:{size:11} },
+      xaxis: { title:'Total Citations' },
+      margin: { t:100, b:16, l:270, r:90 },
+      updatemenus: [{
+        active:0, buttons, direction:'down', showactive:true,
+        x:0, xanchor:'left', y:1.08, yanchor:'top',
+        bgcolor:'#fff', bordercolor:'#CBD5E1',
+        font: { size:12, family:"'Inter', sans-serif" },
+      }],
+    }, CFG);
+  }
+
+  // ── Domain Heatmap ───────────────────────────────────────────
+  function renderDomainHeatmap() {
+    const h = D.domainHeatmap;
+    Plotly.newPlot('chart-domains-heatmap', [{
+      type:'heatmap', z:h.values, x:h.themes, y:h.domains,
+      colorscale:'Oranges',
+      hovertemplate:'<b>%{y}</b><br>%{x}<br>Citations: %{z:,}<extra></extra>',
+    }], {
+      ...BASE,
+      xaxis: { tickangle:-40, tickfont:{size:10} },
+      yaxis: { tickfont:{size:11} },
+      margin: { t:20, b:170, l:280, r:20 },
+    }, CFG);
+  }
+
+  // ── Platform Share ───────────────────────────────────────────
+  function renderPlatformShare() {
+    function pie(elId, items, valKey) {
+      Plotly.newPlot(elId, [{
+        type:'pie',
+        labels: items.map(d=>d.Platform),
+        values: items.map(d=>d[valKey]),
+        marker: { colors: items.map(d=>PC[d.Platform]||'#94A3B8') },
+        textinfo:'label+percent',
+        hovertemplate:'<b>%{label}</b><br>Count: %{value:,}<br>%{percent}<extra></extra>',
+        hole: 0.38,
+      }], {
+        ...BASE,
+        showlegend: false,
+        margin: { t:10, b:10, l:10, r:10 },
+      }, CFG);
+    }
+    pie('chart-plat-brands',  D.platformShareBrands,  'TotalMentions');
+    pie('chart-plat-domains', D.platformShareDomains, 'TotalCitations');
+  }
+
+  // ── Theme Volume ─────────────────────────────────────────────
+  function renderThemeVolume() {
+    const tv = [...D.themeVolume].sort((a,b)=>b.BrandMentions-a.BrandMentions);
+    Plotly.newPlot('chart-theme-vol', [
+      {
+        type:'bar', orientation:'h', name:'Brand Mentions',
+        x: tv.map(d=>d.BrandMentions), y: tv.map(d=>d.Theme),
+        marker:{ color:'#3B82F6' },
+        hovertemplate:'<b>%{y}</b><br>Brand Mentions: %{x:,}<extra></extra>',
+        xaxis:'x', yaxis:'y',
+      },
+      {
+        type:'bar', orientation:'h', name:'Domain Citations',
+        x: tv.map(d=>d.DomainCitations), y: tv.map(d=>d.Theme),
+        marker:{ color:'#F97316' },
+        hovertemplate:'<b>%{y}</b><br>Domain Citations: %{x:,}<extra></extra>',
+        xaxis:'x2', yaxis:'y2',
+      },
+    ], {
+      ...BASE,
+      grid: { rows:1, columns:2, pattern:'independent' },
+      xaxis:  { title:'Brand Mentions',   domain:[0,0.47] },
+      yaxis:  { autorange:'reversed', tickfont:{size:11} },
+      xaxis2: { title:'Domain Citations', domain:[0.53,1] },
+      yaxis2: { autorange:'reversed', tickfont:{size:11}, matches:'y' },
+      showlegend:false,
+      margin: { t:20, b:40, l:220, r:16 },
+    }, CFG);
+  }
+
+  // ── Scroll spy ───────────────────────────────────────────────
+  function initScrollSpy() {
+    const links    = document.querySelectorAll('.nav-link');
+    const sections = document.querySelectorAll('.section-anchor');
+    const obs = new IntersectionObserver(entries => {
+      entries.forEach(e => {
+        if (e.isIntersecting) {
+          links.forEach(l => l.classList.remove('active'));
+          const a = document.querySelector(`.nav-link[href="#${e.target.id}"]`);
+          if (a) a.classList.add('active');
+        }
+      });
+    }, { rootMargin: '-10% 0px -60% 0px' });
+    sections.forEach(s => obs.observe(s));
+  }
+
+  document.addEventListener('DOMContentLoaded', init);
+})();
+</script>
+</body>
+</html>
